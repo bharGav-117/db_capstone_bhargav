@@ -1,0 +1,34 @@
+resources:
+  jobs:
+    medallion_ny:
+      name: medallion_ny
+      tasks:
+        - task_key: bronze
+          notebook_task:
+            notebook_path: ../src/bronze.ipynb
+            base_parameters:
+              catalog: ${var.catalog}
+              load_type: "incremental"
+            source: WORKSPACE
+        - task_key: silver
+          description: "Bronze → Silver: dedup, type cast, MERGE"
+          depends_on:
+            - task_key: bronze
+          notebook_task:
+            notebook_path: ../src/notebooks/silver.ipynb
+            base_parameters:
+              env: ${var.env}
+              load_type: "incremental"
+        - task_key: gold
+          description: "Silver → Gold: dims, facts, aggregations"
+          depends_on:
+            - task_key: silver
+          notebook_task:
+            notebook_path: ../src/notebooks/gold.ipynb
+            base_parameters:
+              env: ${var.env}
+              load_type: "incremental"
+              gold_target: "all"
+      queue:
+        enabled: true
+      performance_target: PERFORMANCE_OPTIMIZED
